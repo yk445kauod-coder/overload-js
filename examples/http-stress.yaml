@@ -1,0 +1,36 @@
+name: "HTTP Stress Test - JSONPlaceholder"
+description: "Simulating multiple users fetching posts and comments"
+config:
+  baseUrl: "https://jsonplaceholder.typicode.com"
+  rampUpTime: 5000
+  maxConcurrency: 20
+steps:
+  - name: "Get All Posts"
+    action: "get"
+    params:
+      url: "/posts"
+    thinkTime: 1000
+    weight: 5
+  - name: "Get Single Post"
+    action: "get"
+    params:
+      url: "/posts/1"
+    thinkTime: 500
+    weight: 3
+  - name: "Get Comments"
+    action: "get"
+    params:
+      url: "/posts/1/comments"
+    thinkTime: 2000
+    weight: 2
+  - name: "Create Post"
+    action: "post"
+    params:
+      url: "/posts"
+      method: "POST"
+      body:
+        title: "Overload.js Test"
+        body: "This is a load test"
+        userId: 1
+    thinkTime: 3000
+    weight: 1

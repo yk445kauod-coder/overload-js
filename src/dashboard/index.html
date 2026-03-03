@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Overload.js Dashboard - by Yousef Khamis</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f4f7f6; margin: 0; padding: 20px; }
+        .container { max-width: 1200px; margin: auto; }
+        .header { display: flex; justify-content: space-between; align-items: center; background: #2c3e50; color: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 20px; margin-bottom: 20px; }
+        .stat-card { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); text-align: center; }
+        .stat-card h3 { margin: 0; color: #7f8c8d; font-size: 14px; }
+        .stat-card p { margin: 10px 0 0; font-size: 24px; font-weight: bold; color: #2c3e50; }
+        .charts-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+        .chart-container { background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        .footer { text-align: center; margin-top: 40px; color: #7f8c8d; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Overload.js Live Dashboard</h1>
+            <div>Developer: <strong>Yousef Khamis</strong></div>
+        </div>
+
+        <div class="stats-grid">
+            <div class="stat-card"><h3>Total Requests</h3><p id="totalRequests">0</p></div>
+            <div class="stat-card"><h3>Success Rate</h3><p id="successRate">0%</p></div>
+            <div class="stat-card"><h3>Avg Latency</h3><p id="avgLatency">0ms</p></div>
+            <div class="stat-card"><h3>P95 Latency</h3><p id="p95Latency">0ms</p></div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="chart-container">
+                <canvas id="latencyChart"></canvas>
+            </div>
+            <div class="chart-container">
+                <canvas id="requestChart"></canvas>
+            </div>
+        </div>
+
+        <div class="footer">
+            &copy; 2026 Overload.js - Built by Yousef Khamis. MIT License.
+        </div>
+    </div>
+
+    <script>
+        const ctxLatency = document.getElementById('latencyChart').getContext('2d');
+        const ctxRequest = document.getElementById('requestChart').getContext('2d');
+
+        const latencyChart = new Chart(ctxLatency, {
+            type: 'line',
+            data: { labels: [], datasets: [{ label: 'Latency (ms)', data: [], borderColor: '#3498db', fill: false }] },
+            options: { responsive: true, title: { display: true, text: 'Latency Timeline' } }
+        });
+
+        const requestChart = new Chart(ctxRequest, {
+            type: 'bar',
+            data: { labels: ['Success', 'Errors'], datasets: [{ data: [0, 0], backgroundColor: ['#2ecc71', '#e74c3c'] }] },
+            options: { responsive: true, plugins: { legend: { display: false } } }
+        });
+
+        // WebSocket for Live Updates
+        const ws = new WebSocket(`ws://${window.location.host}`);
+        ws.onmessage = (event) => {
+            const data = JSON.parse(event.data);
+            updateDashboard(data);
+        };
+
+        function updateDashboard(summary) {
+            document.getElementById('totalRequests').innerText = summary.totalRequests;
+            document.getElementById('successRate').innerText = summary.successRate;
+            document.getElementById('avgLatency').innerText = summary.avgLatencyMs + 'ms';
+            document.getElementById('p95Latency').innerText = summary.p95LatencyMs + 'ms';
+
+            // Update Charts
+            latencyChart.data.labels.push(new Date().toLocaleTimeString());
+            latencyChart.data.datasets[0].data.push(summary.avgLatencyMs);
+            if (latencyChart.data.labels.length > 20) {
+                latencyChart.data.labels.shift();
+                latencyChart.data.datasets[0].data.shift();
+            }
+            latencyChart.update();
+
+            requestChart.data.datasets[0].data = [summary.successCount, summary.errorCount];
+            requestChart.update();
+        }
+    </script>
+</body>
+</html>
