@@ -1,0 +1,237 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Overload.js - Documentation & Demos by Yousef Khamis</title>
+    
+    <!-- Import Map for Modern JS Modules -->
+    <script type="importmap">
+    {
+        "imports": {
+            "overload": "https://cdn.jsdelivr.net/gh/yk445kauod-coder/overload-js@master/dist/overload.browser.js"
+        }
+    }
+    </script>
+
+    <style>
+        :root { --primary: #2563eb; --dark: #1e293b; --light: #f8fafc; --accent: #3b82f6; }
+        body { font-family: 'Inter', system-ui, sans-serif; line-height: 1.6; color: var(--dark); background: var(--light); margin: 0; display: flex; }
+        
+        /* Sidebar */
+        nav { width: 280px; height: 100vh; background: white; border-right: 1px solid #e2e8f0; position: sticky; top: 0; padding: 2rem; overflow-y: auto; }
+        nav h1 { font-size: 1.5rem; color: var(--primary); margin-bottom: 2rem; }
+        nav ul { list-style: none; padding: 0; }
+        nav li { margin-bottom: 1rem; }
+        nav a { text-decoration: none; color: var(--dark); font-weight: 500; transition: color 0.2s; }
+        nav a:hover { color: var(--primary); }
+
+        /* Main Content */
+        main { flex: 1; padding: 3rem; max-width: 900px; }
+        section { margin-bottom: 4rem; background: white; padding: 2rem; border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); }
+        h2 { border-bottom: 2px solid var(--light); padding-bottom: 0.5rem; margin-top: 0; }
+        code { background: #f1f5f9; padding: 0.2rem 0.4rem; border-radius: 4px; font-family: monospace; }
+        pre { background: #1e293b; color: #f8fafc; padding: 1.5rem; border-radius: 8px; overflow-x: auto; }
+        
+        /* Demo Buttons */
+        .demo-btn { background: var(--primary); color: white; border: none; padding: 0.8rem 1.5rem; border-radius: 6px; cursor: pointer; font-weight: 600; margin-top: 1rem; }
+        .demo-btn:hover { background: var(--accent); }
+        .output { margin-top: 1rem; padding: 1rem; background: #000; color: #00ff00; border-radius: 6px; font-family: monospace; min-height: 100px; max-height: 300px; overflow-y: auto; }
+        
+        .badge { background: #dcfce7; color: #166534; padding: 0.2rem 0.6rem; border-radius: 99px; font-size: 0.8rem; font-weight: 600; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <h1>Overload.js</h1>
+    <p>By <strong>Yousef Khamis</strong></p>
+    <ul>
+        <li><a href="#intro">Introduction</a></li>
+        <li><a href="#installation">Installation</a></li>
+        <li><a href="#import-map">Import Maps</a></li>
+        <li><a href="#demo1">Demo 1: Basic HTTP</a></li>
+        <li><a href="#demo2">Demo 2: Weighted Steps</a></li>
+        <li><a href="#demo3">Demo 3: Adaptive Load</a></li>
+        <li><a href="#demo4">Demo 4: Error Handling</a></li>
+        <li><a href="#demo5">Demo 5: Real-time Metrics</a></li>
+    </ul>
+</nav>
+
+<main>
+    <section id="intro">
+        <h2>Introduction</h2>
+        <p>Overload.js is a lightweight, deterministic load testing library for modern web applications. It allows you to simulate thousands of virtual users directly from your browser or Node.js environment.</p>
+        <p><span class="badge">Production Ready</span> <span class="badge">No AI</span> <span class="badge">Deterministic</span></p>
+    </section>
+
+    <section id="installation">
+        <h2>Installation</h2>
+        <p>Use the CDN version for zero-config browser testing:</p>
+        <pre><code>&lt;script src="https://cdn.jsdelivr.net/npm/overload-js/dist/overload.browser.js"&gt;&lt;/script&gt;</code></pre>
+    </section>
+
+    <section id="import-map">
+        <h2>Using Import Maps</h2>
+        <p>Modern browsers support <code>importmap</code>, allowing you to use clean imports:</p>
+        <pre><code>&lt;script type="importmap"&gt;
+{
+    "imports": {
+        "overload": "https://cdn.jsdelivr.net/npm/overload-js/dist/overload.browser.js"
+    }
+}
+&lt;/script&gt;</code></pre>
+    </section>
+
+    <!-- Demo 1 -->
+    <section id="demo1">
+        <h2>Demo 1: Basic HTTP Stress</h2>
+        <p>Simulate 10 users fetching a public API.</p>
+        <button class="demo-btn" onclick="runDemo1()">Run Demo 1</button>
+        <div id="out1" class="output">Waiting for input...</div>
+    </section>
+
+    <!-- Demo 2 -->
+    <section id="demo2">
+        <h2>Demo 2: Weighted Probabilistic Steps</h2>
+        <p>Users perform different actions based on probability (80% Browse, 20% Search).</p>
+        <button class="demo-btn" onclick="runDemo2()">Run Demo 2</button>
+        <div id="out2" class="output">Waiting for input...</div>
+    </section>
+
+    <!-- Demo 3 -->
+    <section id="demo3">
+        <h2>Demo 3: Adaptive Load (Ramp-up)</h2>
+        <p>Gradually increase users from 1 to 50 over 5 seconds.</p>
+        <button class="demo-btn" onclick="runDemo3()">Run Demo 3</button>
+        <div id="out3" class="output">Waiting for input...</div>
+    </section>
+
+    <!-- Demo 4 -->
+    <section id="demo4">
+        <h2>Demo 4: Error Handling & Retries</h2>
+        <p>Simulate requests to failing endpoints and observe retry behavior.</p>
+        <button class="demo-btn" onclick="runDemo4()">Run Demo 4</button>
+        <div id="out4" class="output">Waiting for input...</div>
+    </section>
+
+    <!-- Demo 5 -->
+    <section id="demo5">
+        <h2>Demo 5: Real-time Metrics Aggregation</h2>
+        <p>Watch P95 and Average latency update in real-time.</p>
+        <button class="demo-btn" onclick="runDemo5()">Run Demo 5</button>
+        <div id="out5" class="output">Waiting for input...</div>
+    </section>
+</main>
+
+<!-- Load Library -->
+<script src="../dist/overload.browser.js"></script>
+
+<script>
+    const log = (id, msg) => {
+        const el = document.getElementById(id);
+        el.innerHTML += `<div>[${new Date().toLocaleTimeString()}] ${msg}</div>`;
+        el.scrollTop = el.scrollHeight;
+    };
+
+    // Demo 1: Basic HTTP
+    async function runDemo1() {
+        const out = 'out1';
+        document.getElementById(out).innerHTML = '';
+        log(out, "Starting Demo 1...");
+        
+        const engine = new Overload.Engine({ concurrency: 10 });
+        const adapter = new Overload.FetchAdapter();
+        const scenario = {
+            name: "Basic Test",
+            steps: [{ name: "Get Posts", params: { url: "https://jsonplaceholder.typicode.com/posts/1" } }]
+        };
+
+        engine.eventEmitter.on('step:success', d => log(out, `User ${d.id} success: ${d.latency}ms`));
+        const summary = await engine.start(scenario, adapter);
+        log(out, `<b>Final Summary:</b> ${JSON.stringify(summary)}`);
+    }
+
+    // Demo 2: Weighted Steps
+    async function runDemo2() {
+        const out = 'out2';
+        document.getElementById(out).innerHTML = '';
+        log(out, "Starting Weighted Demo...");
+        
+        const engine = new Overload.Engine({ concurrency: 5 });
+        const adapter = new Overload.FetchAdapter();
+        const scenario = {
+            name: "Weighted Test",
+            steps: [
+                { name: "Browse", weight: 8, params: { url: "https://jsonplaceholder.typicode.com/posts" } },
+                { name: "Search", weight: 2, params: { url: "https://jsonplaceholder.typicode.com/comments" } }
+            ]
+        };
+
+        engine.eventEmitter.on('step:success', d => log(out, `Action: ${d.step} | Latency: ${d.latency}ms`));
+        await engine.start(scenario, adapter);
+    }
+
+    // Demo 3: Adaptive Load
+    async function runDemo3() {
+        const out = 'out3';
+        document.getElementById(out).innerHTML = '';
+        log(out, "Ramping up 50 users...");
+        
+        const engine = new Overload.Engine({ concurrency: 50, rampUpTime: 5000 });
+        const adapter = new Overload.FetchAdapter();
+        const scenario = {
+            name: "Ramp Test",
+            steps: [{ name: "Ping", params: { url: "https://jsonplaceholder.typicode.com/todos/1" } }]
+        };
+
+        engine.eventEmitter.on('user:start', d => log(out, `User ${d.id} joined simulation`));
+        await engine.start(scenario, adapter);
+    }
+
+    // Demo 4: Error Handling
+    async function runDemo4() {
+        const out = 'out4';
+        document.getElementById(out).innerHTML = '';
+        log(out, "Testing Error Handling...");
+        
+        const engine = new Overload.Engine({ concurrency: 5 });
+        const adapter = new Overload.FetchAdapter();
+        const scenario = {
+            name: "Error Test",
+            steps: [{ name: "Fail Step", params: { url: "https://jsonplaceholder.typicode.com/invalid-url" } }]
+        };
+
+        engine.eventEmitter.on('step:error', d => log(out, `<span style="color:red">Error User ${d.id}: ${d.error}</span>`));
+        await engine.start(scenario, adapter);
+    }
+
+    // Demo 5: Real-time Metrics
+    async function runDemo5() {
+        const out = 'out5';
+        document.getElementById(out).innerHTML = '';
+        log(out, "Aggregating Metrics...");
+        
+        const engine = new Overload.Engine({ concurrency: 20 });
+        const adapter = new Overload.FetchAdapter();
+        const scenario = {
+            name: "Metrics Test",
+            steps: [
+                { name: "Fast", params: { url: "https://jsonplaceholder.typicode.com/posts/1" }, thinkTime: 100 },
+                { name: "Slow", params: { url: "https://jsonplaceholder.typicode.com/posts/2" }, thinkTime: 500 }
+            ]
+        };
+
+        const interval = setInterval(() => {
+            const s = engine.metrics.getSummary();
+            log(out, `LIVE -> Avg: ${s.avgLatencyMs}ms | P95: ${s.p95LatencyMs}ms | Success: ${s.successCount}`);
+        }, 1000);
+
+        await engine.start(scenario, adapter);
+        clearInterval(interval);
+        log(out, "Simulation Complete.");
+    }
+</script>
+
+</body>
+</html>

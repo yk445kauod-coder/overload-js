@@ -1,0 +1,78 @@
+name: "Complex E-commerce Simulation - by Yousef Khamis"
+description: "Advanced load test simulating realistic user journeys on an e-commerce platform."
+config:
+  baseUrl: "https://api.example-store.com"
+  rampUpTime: 10000 # 10 seconds to reach max concurrency
+  maxConcurrency: 100
+  headers:
+    User-Agent: "OverloadJS/1.0 (LoadTest; Yousef Khamis)"
+    Accept: "application/json"
+
+# Global variables or setup steps can be defined here
+steps:
+  # 1. User Authentication (High Weight - Most users start here)
+  - name: "User Login"
+    action: "post"
+    params:
+      url: "/auth/login"
+      body:
+        username: "test_user_{{userId}}"
+        password: "secure_password_123"
+    thinkTime: 2000
+    weight: 10
+    onFailure: "stop" # If login fails, no point in continuing for this virtual user
+
+  # 2. Browsing Products (Very High Weight - Users spend most time here)
+  - name: "Browse Product Catalog"
+    action: "get"
+    params:
+      url: "/products?page=1&limit=20"
+    thinkTime: 3000
+    weight: 40
+
+  # 3. Searching for specific items (Medium Weight)
+  - name: "Search for Electronics"
+    action: "get"
+    params:
+      url: "/products/search?q=laptop"
+    thinkTime: 4000
+    weight: 20
+
+  # 4. Viewing Product Details (High Weight)
+  - name: "View Product Details"
+    action: "get"
+    params:
+      url: "/products/item-9923"
+    thinkTime: 5000
+    weight: 25
+
+  # 5. Adding to Cart (Lower Weight - Not everyone buys)
+  - name: "Add to Shopping Cart"
+    action: "post"
+    params:
+      url: "/cart/add"
+      body:
+        productId: "item-9923"
+        quantity: 1
+    thinkTime: 1500
+    weight: 10
+
+  # 6. Checkout Process (Lowest Weight - Simulation of conversion rate)
+  - name: "Finalize Checkout"
+    action: "post"
+    params:
+      url: "/checkout/pay"
+      body:
+        paymentMethod: "credit_card"
+        coupon: "OVERLOAD2026"
+    thinkTime: 8000
+    weight: 5
+    onFailure: "continue" # Keep user active even if payment fails for further metrics
+
+# Adaptive Concurrency Policy
+policies:
+  retry:
+    attempts: 3
+    delay: 1000
+    backoff: "exponential"
+  memoryLimit: "512MB"

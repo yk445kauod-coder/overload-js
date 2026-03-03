@@ -55,8 +55,19 @@
             this.isRunning = true;
             this.eventEmitter.emit('user:start', { id: this.id });
             try {
-                for (const step of this.scenario.steps) {
+                const steps = this.scenario.steps;
+                for (let i = 0; i < steps.length; i++) {
                     if (!this.isRunning) break;
+                    
+                    // Weighted selection logic
+                    const totalWeight = steps.reduce((sum, s) => sum + (s.weight || 1), 0);
+                    let random = Math.random() * totalWeight;
+                    let step = steps[0];
+                    for (const s of steps) {
+                        if (random < (s.weight || 1)) { step = s; break; }
+                        random -= (s.weight || 1);
+                    }
+
                     const startTime = Date.now();
                     try {
                         const result = await this.adapter.execute(step);
