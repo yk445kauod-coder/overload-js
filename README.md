@@ -242,3 +242,7 @@ SOFTWARE.
 
 ## Developer
 Developed with passion by **Yousef Khamis**.
+
+---
+
+Built by [Egytronic](https://egytronic.pages.dev/) — Youssef Khamis Ibrahim
