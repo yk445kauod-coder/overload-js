@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 150" width="520" height="150" role="img" aria-label="Overload.js">
+  <rect width="520" height="150" fill="#0b0d12"/>
+  <g fill="#f97316">
+    <rect x="28" y="96" width="18" height="30" rx="3"/>
+    <rect x="56" y="78" width="18" height="48" rx="3"/>
+    <rect x="84" y="54" width="18" height="72" rx="3"/>
+    <rect x="112" y="30" width="18" height="96" rx="3"/>
+  </g>
+  <text x="158" y="86" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="46" font-weight="700" fill="#f8fafc">Overload</text>
+  <text x="372" y="86" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="34" font-weight="600" fill="#f97316">.js</text>
+  <text x="158" y="116" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="17" fill="#94a3b8">deterministic load testing and simulation</text>
+</svg>
