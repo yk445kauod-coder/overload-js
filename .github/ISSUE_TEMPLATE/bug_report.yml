@@ -1,0 +1,49 @@
+name: Bug report
+description: Something behaves in a way you did not expect.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Vague reports take three rounds of questions;
+        specific ones get fixed.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened
+      description: The actual result, including the exact error text.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected instead
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. ...
+        2. ...
+        3. ...
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Tag, release or the first seven characters of the commit.
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: Operating system, runtime version, browser if it is a UI bug.
+  - type: checkboxes
+    id: secrets
+    attributes:
+      label: Before you submit
+      options:
+        - label: There is no token, password or customer data in this report.
+          required: true
