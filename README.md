@@ -1,6 +1,6 @@
 # Overload.js - Lightweight Web Load Testing and Simulation Library
 
-![Overload.js Logo](https://via.placeholder.com/400x150?text=Overload.js)
+![Overload.js](docs/logo.svg)
 
 ## Table of Contents
 - [Introduction](#introduction)
