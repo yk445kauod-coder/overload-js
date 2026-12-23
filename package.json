@@ -6,12 +6,20 @@
     "overload": "./src/cli/index.js"
   },
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test tests/*.test.js",
+    "build:browser": "node scripts/build-browser.mjs",
+    "pretest": "npm run build:browser"
   },
-  "keywords": [],
+  "keywords": [
+    "load-testing",
+    "stress-testing",
+    "benchmark",
+    "http",
+    "websocket"
+  ],
   "author": "Yousef Khamis",
   "license": "ISC",
-  "description": "",
+  "description": "Browser and Node.js load-testing engine: scenarios, virtual users, latency metrics.",
   "dependencies": {
     "chart.js": "^4.5.1",
     "csv-writer": "^1.6.0",

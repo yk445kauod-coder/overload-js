@@ -56,18 +56,27 @@ Overload.js is a powerful yet lightweight JavaScript library designed for web lo
 ## Installation
 
 ### Node.js
+
+`overload` is not published to npm yet, so install it from the repository:
+
 ```bash
-npm install overload-js
-# or
-yarn add overload-js
+npm install github:yk445kauod-coder/overload-js
 ```
 
 ### Browser (CDN)
 Include the script directly in your HTML:
 ```html
-<script src="https://cdn.jsdelivr.net/npm/overload-js/dist/overload.browser.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/yk445kauod-coder/overload-js@main/dist/overload.browser.js"></script>
 ```
-This will expose `Overload` global object with core components like `Overload.Engine`, `Overload.VirtualUser`, `Overload.FetchAdapter`, etc.
+This exposes an `Overload` global with `Overload.Engine`, `Overload.VirtualUser`,
+`Overload.FetchAdapter`, `Overload.WebSocketAdapter`, `Overload.Metrics` and
+`Overload.EventEmitter`. The file is generated from `src/` by `npm run build:browser`.
+
+### Tests
+
+```bash
+npm test    # core engine, adapters and the browser bundle
+```
 
 ## Usage
 
@@ -90,7 +99,7 @@ overload examples/http-stress.yaml 50 fetch
 <html>
 <head>
     <title>Overload.js Browser Test</title>
-    <script src="https://cdn.jsdelivr.net/npm/overload-js/dist/overload.browser.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/yk445kauod-coder/overload-js@main/dist/overload.browser.js"></script>
 </head>
 <body>
     <h1>Overload.js Browser Test</h1>
