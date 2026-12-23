@@ -66,7 +66,7 @@ npm install github:yk445kauod-coder/overload-js
 ### Browser (CDN)
 Include the script directly in your HTML:
 ```html
-<script src="https://cdn.jsdelivr.net/gh/yk445kauod-coder/overload-js@main/dist/overload.browser.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/yk445kauod-coder/overload-js/dist/overload.browser.js"></script>
 ```
 This exposes an `Overload` global with `Overload.Engine`, `Overload.VirtualUser`,
 `Overload.FetchAdapter`, `Overload.WebSocketAdapter`, `Overload.Metrics` and
@@ -99,7 +99,7 @@ overload examples/http-stress.yaml 50 fetch
 <html>
 <head>
     <title>Overload.js Browser Test</title>
-    <script src="https://cdn.jsdelivr.net/gh/yk445kauod-coder/overload-js@main/dist/overload.browser.js"></script>
+    <script src="https://cdn.jsdelivr.net/gh/yk445kauod-coder/overload-js/dist/overload.browser.js"></script>
 </head>
 <body>
     <h1>Overload.js Browser Test</h1>
