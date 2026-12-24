@@ -94,6 +94,75 @@ Scan: `CORS allows any origin`, no CSP, no framing protection, `X-Powered-By`
 advertised - the normal state of a mock server, and a useful reminder that a
 mock must not be deployed as-is.
 
+## 3. `html5-boilerplate` (h5bp) served by the same static handler
+
+The most widely used HTML starter there is: a page, a stylesheet and icons.
+Three steps, 100 → 500 → 1000 users, budget p95 250 ms and 2% errors.
+
+```
+$ overload run h5bp.yaml --workers 4
+  139265 requests  10398 req/s
+  page    48535   385 err  p95 2895 ms
+  css     45841     0 err  p95  133 ms
+  icon    44889     0 err  p95  133 ms
+
+  SLO gate: passed
+    ok   p95 latency: 145 (limit <= 250)
+    ok   error rate: 0.28 (limit <= 2)
+  survival: degraded, held 15775 req/s, broke at 14717 req/s
+```
+
+**Reading it:** the CSS and icons stay flat at 133 ms while the HTML step climbs
+to 2.9 s. The difference is the `contains` check: the page step reads and scans
+the body, the other two only count bytes. At 1,000 users the generator itself
+starts paying for that comparison, which is why the page step is the one that
+errors (385 of 48,535, all timeouts at 6.2 s).
+
+A first run of this scenario failed every page request with a 200 status: the
+expectation said the body contains `html5-boilerplate`, and the starter ships an
+empty `<title>`. The tool reported 100% errors on a healthy server, which is the
+correct behaviour - a wrong assertion is a bug in the test, not in the target.
+
+The scan is unremarkable in the useful sense: no CSP, no framing protection, no
+`X-Content-Type-Options`, and a public `robots.txt`.
+
+## 4. Express `examples/hello-world`
+
+The reference example of the framework, unchanged, on the same machine.
+
+```
+$ overload run express.yaml --workers 4
+  167713 requests  14833 req/s
+  hello   167713  1033 err  p95 97.7 ms  p99 3297 ms  max 7035 ms
+
+  SLO gate: passed
+    ok   p95 latency: 97.7 (limit <= 250)
+    ok   error rate: 0.62 (limit <= 2)
+  survival: collapsed, held 19046 req/s, broke at 15921 req/s
+```
+
+**Reading it:** 14.8k req/s with a p95 of 98 ms looks healthy, and the SLO gate
+agrees. The p99 of 3.3 s and the `collapsed` verdict are the honest part: at
+1,000 concurrent clients the tail never comes back, so the same run that passes
+the gate also tells you the ceiling is near. That is the argument for reporting
+both a gate and a survival verdict instead of one number.
+
+Scan: `X-Powered-By` advertised (true of Express by default), no CSP, no framing
+protection, no rate limiting - a framework default, not a vulnerability.
+
+## Summary
+
+| Target | Throughput | p95 | Verdict |
+|---|---|---|---|
+| MDN beginner-html-site (static) | 4,599 req/s | 663 ms | collapsed |
+| html5-boilerplate (static, 3 assets) | 10,398 req/s | 145 ms | degraded |
+| Express hello-world | 14,833 req/s | 98 ms | collapsed |
+| json-server (JSON API) | 12,254 req/s | 51 ms | stable |
+
+All four ran on the same container, with the target and the generator sharing
+its CPU. The numbers rank the targets honestly against each other; they are not
+a capacity plan for any of them.
+
 ## What these runs changed in the tool
 
 Two real defects surfaced while doing this, both fixed before the runs above:
