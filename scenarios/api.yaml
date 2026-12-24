@@ -1,0 +1,39 @@
+name: storefront-api
+config:
+  baseUrl: https://shop.example.com
+  headers:
+    accept: application/json
+  thinkTime:
+    min: 200ms
+    max: 900ms
+stages:
+  - duration: 30s
+    target: 50
+  - duration: 60s
+    target: 400
+  - duration: 30s
+    target: 0
+thresholds:
+  p95: 400
+  p99: 900
+  errorRate: 1
+  minRps: 300
+steps:
+  - name: browse
+    url: /api/products
+    expect:
+      statuses: [200]
+    capture:
+      firstProduct: items[0].id
+  - name: view product
+    url: /api/products/{{firstProduct}}
+    expect:
+      statuses: [200]
+  - name: add to cart
+    method: POST
+    url: /api/cart
+    body:
+      productId: "{{firstProduct}}"
+      quantity: 1
+    expect:
+      statuses: [200, 201]

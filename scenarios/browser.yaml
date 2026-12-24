@@ -1,0 +1,41 @@
+name: checkout-in-a-real-browser
+config:
+  baseUrl: https://shop.example.com
+  engine: playwright
+  headless: true
+  maxPages: 20
+users: 20
+duration: 2m
+thresholds:
+  p95: 4000
+  errorRate: 2
+steps:
+  - name: open the shop
+    action: browser
+    params:
+      op: goto
+      url: /
+      waitUntil: load
+  - name: open the first product
+    action: browser
+    params:
+      op: click
+      selector: '[data-test="product-card"] a'
+  - name: add to cart
+    action: browser
+    params:
+      op: click
+      selector: '[data-test="add-to-cart"]'
+  - name: go to checkout
+    action: browser
+    params:
+      op: goto
+      url: /checkout
+      waitUntil: networkidle
+  - name: read the total
+    action: browser
+    params:
+      op: evaluate
+      script: document.querySelector('[data-test="total"]').innerText
+    expect:
+      contains: '$'

@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 640" width="1280" height="640" role="img" aria-label="overload - load, browser, agent and security testing">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b0d12"/>
+      <stop offset="1" stop-color="#131722"/>
+    </linearGradient>
+    <linearGradient id="bar" x1="0" y1="1" x2="0" y2="0">
+      <stop offset="0" stop-color="#f97316"/>
+      <stop offset="1" stop-color="#fdba74"/>
+    </linearGradient>
+  </defs>
+  <rect width="1280" height="640" fill="url(#bg)"/>
+  <g opacity="0.16" stroke="#f97316" stroke-width="1">
+    <path d="M0 160 H1280 M0 320 H1280 M0 480 H1280"/>
+  </g>
+  <g transform="translate(96 152)">
+    <g fill="url(#bar)">
+      <rect x="0" y="150" width="34" height="70" rx="6"/>
+      <rect x="54" y="112" width="34" height="108" rx="6"/>
+      <rect x="108" y="70" width="34" height="150" rx="6"/>
+      <rect x="162" y="24" width="34" height="196" rx="6"/>
+    </g>
+    <path d="M-4 196 L206 12" stroke="#f8fafc" stroke-width="9" stroke-linecap="round" opacity="0.92"/>
+  </g>
+  <text x="380" y="286" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="132" font-weight="700" letter-spacing="-4" fill="#f8fafc">overload</text>
+  <text x="384" y="350" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="30" fill="#f97316">load · browser · agent · scan</text>
+  <text x="384" y="412" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="27" fill="#94a3b8">Thousands of clients. Real Chromium. Model-driven traffic.</text>
+  <text x="384" y="452" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="27" fill="#94a3b8">A security baseline that refuses to run without permission.</text>
+  <g font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="20" fill="#64748b">
+    <text x="384" y="524">17,771 req/s · p95 46 ms · 500 users · 4 workers</text>
+  </g>
+</svg>

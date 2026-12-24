@@ -1,102 +1,206 @@
+'use strict';
+
+const EventEmitter = require('./EventEmitter');
+const MetricsAggregator = require('./Metrics');
+const VirtualUser = require('./VirtualUser');
+const { RateLimiter, sleep } = require('./Scheduler');
+
 /**
- * Overload.js - Simulation Engine
+ * Runs a scenario in one process.
+ *
+ * Two models, because they answer different questions:
+ *   - closed (`users`): N clients looping as fast as the app allows. Use it to
+ *     ask "what breaks with 2,000 concurrent shoppers".
+ *   - open (`rate`): arrivals paced by a token bucket. Use it to ask "what
+ *     happens at 5,000 requests per second" without the request rate being a
+ *     function of how slow the app is.
  */
 class SimulationEngine {
-    constructor(config = {}) {
-        this.config = {
-            maxConcurrency: config.maxConcurrency || 10,
-            minConcurrency: config.minConcurrency || 1,
-            rampUpTime: config.rampUpTime || 0,
-            retryPolicy: config.retryPolicy || { attempts: 3, delay: 1000 },
-            ...config
-        };
-        this.metrics = new (typeof OverloadMetrics !== 'undefined' ? OverloadMetrics : require('./Metrics'))();
-        this.eventEmitter = new (typeof OverloadEventEmitter !== 'undefined' ? OverloadEventEmitter : require('./EventEmitter'))();
-        this.users = [];
-        this.isStopping = false;
+  constructor(options = {}) {
+    this.scenario = options.scenario || null;
+    this.adapterFactory = options.adapterFactory || null;
+    this.adapter = options.adapter || null;
+    this.metrics = options.metrics || new MetricsAggregator();
+    this.emitter = options.emitter || new EventEmitter();
+    this.users = options.users || (this.scenario && this.scenario.users) || 0;
+    this.rate = options.rate || (this.scenario && this.scenario.rate) || 0;
+    this.durationMs = options.durationMs || (this.scenario && this.scenario.durationMs) || 0;
+    this.graceMs = options.graceMs ?? 5000;
+    this.retry = options.retry || { attempts: 1, delay: 0 };
+    this.maxConcurrency = options.maxConcurrency || 10000;
+    this.plan = options.plan || (this.scenario && this.scenario.plan) || null;
+    this.stagesAreRate = options.stagesAreRate ?? Boolean(this.scenario && this.scenario.stagesAreRate);
+    this.statsIntervalMs = options.statsIntervalMs || 1000;
+    this.rateLimiter = this.rate > 0 ? new RateLimiter({ rate: this.rate }) : null;
+    this.activeUsers = 0;
+    this.spawnedUsers = 0;
+    this.pendingFlows = 0;
+    this.stopping = false;
+    this.userPromises = new Set();
+    this.liveUsers = new Set();
+    this.statsTimer = null;
+    this.selector = steps => this.pickStep(steps);
+  }
+
+  pickStep(steps) {
+    const total = steps.reduce((sum, step) => sum + Math.max(0, step.weight ?? 1), 0);
+    if (total <= 0) return steps[0];
+    let cursor = Math.random() * total;
+    for (const step of steps) {
+      cursor -= Math.max(0, step.weight ?? 1);
+      if (cursor < 0) return step;
+    }
+    return steps[steps.length - 1];
+  }
+
+  async run() {
+    if (!this.scenario) throw new Error('SimulationEngine needs a scenario');
+    this.metrics.reset();
+    this.deadline = this.durationMs ? Date.now() + this.durationMs : 0;
+    this.emitter.emit('simulation:start', { scenario: this.scenario.name, users: this.users, rate: this.rate });
+    this.startStats();
+
+    if (this.rate > 0) {
+      await this.runOpenModel();
+    } else {
+      await this.runClosedModel();
     }
 
-    async start(scenario, adapter) {
-        this.isStopping = false;
-        this.startTime = Date.now();
-        this.monitorTimer = setInterval(() => this.monitorResources(), 1000);
-        if (this.monitorTimer.unref) this.monitorTimer.unref();
-        this.eventEmitter.emit('simulation:start', { scenario: scenario.name });
-        
-        const concurrency = this.config.maxConcurrency;
-        const promises = [];
+    await this.drain();
+    this.stopStats();
+    this.metrics.stop();
+    const summary = this.metrics.summary({ slo: this.scenario.thresholds, users: this.users });
+    this.emitter.emit('simulation:end', summary);
+    return summary;
+  }
 
-        for (let i = 0; i < concurrency; i++) {
-            if (this.isStopping) break;
-            
-            const user = new (typeof OverloadVirtualUser !== 'undefined' ? OverloadVirtualUser : require('./VirtualUser'))(
-                i + 1, scenario, adapter, this.metrics, this.eventEmitter, this.config.retryPolicy
-            );
-            this.users.push(user);
-            
-            // Adaptive concurrency / Ramp-up
-            if (this.config.rampUpTime > 0) {
-                const delay = (this.config.rampUpTime / concurrency) * i;
-                promises.push(new Promise(resolve => setTimeout(() => resolve(user.run()), delay)));
-            } else {
-                promises.push(user.run());
-            }
+  async runClosedModel() {
+    const target = this.plan ? this.plan.peakTarget : this.users;
+    const spawnUser = () => {
+      if (this.stopping) return;
+      if (this.deadline && Date.now() >= this.deadline) return;
+      this.spawnedUsers += 1;
+      const user = new VirtualUser(this.spawnedUsers, this.scenario, this.getAdapter(), this.metrics, this.emitter, {
+        retry: this.retry,
+        iterations: this.scenario.iterations,
+        deadline: this.deadline,
+        selector: this.selector
+      });
+      this.activeUsers += 1;
+      this.liveUsers.add(user);
+      const promise = user.run().finally(() => {
+        this.activeUsers -= 1;
+        this.liveUsers.delete(user);
+        this.userPromises.delete(promise);
+      });
+      this.userPromises.add(promise);
+      return user;
+    };
+
+    if (!this.plan) {
+      for (let i = 0; i < target; i += 1) spawnUser();
+      return;
+    }
+
+    // Ramp: every 250 ms compare the plan with what is running and correct it.
+    let desired = 0;
+    while (!this.stopping) {
+      const elapsed = this.durationMs - (this.deadline - Date.now());
+      if (this.deadline && Date.now() >= this.deadline) break;
+      desired = this.plan.targetAt(Math.max(0, elapsed));
+      while (this.activeUsers < desired) spawnUser();
+      if (this.activeUsers > desired) {
+        // Ask the excess to finish their current flow and exit.
+        const excess = this.activeUsers - desired;
+        let stopped = 0;
+        for (const user of this.liveUsers) {
+          if (stopped >= excess) break;
+          user.stop();
+          stopped += 1;
         }
-
-        await Promise.all(promises);
-        this.stopMonitor();
-        this.eventEmitter.emit('simulation:end', this.metrics.getSummary());
-        return this.metrics.getSummary();
+      }
+      await sleep(250);
     }
+  }
 
-    stop() {
-        this.isStopping = true;
-        this.stopMonitor();
-        this.users.forEach(user => user.stop());
-    }
+  async runOpenModel() {
+    const limiter = this.rateLimiter;
+    const inFlight = new Set();
+    const oneShot = () => {
+      const user = new VirtualUser(this.spawnedUsers + 1, this.scenario, this.getAdapter(), this.metrics, this.emitter, {
+        retry: this.retry,
+        iterations: 1,
+        deadline: this.deadline,
+        selector: this.selector
+      });
+      this.spawnedUsers += 1;
+      this.pendingFlows += 1;
+      const promise = user.run().finally(() => {
+        this.pendingFlows -= 1;
+        inFlight.delete(promise);
+        this.userPromises.delete(promise);
+      });
+      inFlight.add(promise);
+      this.userPromises.add(promise);
+      return promise;
+    };
 
-    stopMonitor() {
-        if (this.monitorTimer) {
-            clearInterval(this.monitorTimer);
-            this.monitorTimer = null;
-        }
+    while (!this.stopping) {
+      if (this.deadline && Date.now() >= this.deadline) break;
+      if (this.pendingFlows >= this.maxConcurrency) {
+        await sleep(5);
+        continue;
+      }
+      const allowed = await limiter.acquire();
+      if (!allowed) break;
+      oneShot();
     }
+    await Promise.allSettled([...inFlight]);
+  }
 
-    // Process resources, Node.js only: memory in MB and CPU as a share of the run so far
-    monitorResources() {
-        if (typeof process === 'undefined' || !process.memoryUsage) return null;
-        const usage = process.memoryUsage();
-        const cpu = process.cpuUsage();
-        const elapsedMs = Math.max(Date.now() - (this.startTime || Date.now()), 1);
-        const sample = {
-            timestamp: Date.now(),
-            heapUsedMb: +(usage.heapUsed / 1048576).toFixed(2),
-            heapTotalMb: +(usage.heapTotal / 1048576).toFixed(2),
-            rssMb: +(usage.rss / 1048576).toFixed(2),
-            cpuPercent: +(((cpu.user + cpu.system) / 1000 / elapsedMs) * 100).toFixed(1)
-        };
-        this.eventEmitter.emit('monitor:resources', sample);
-        return sample;
+  async drain() {
+    const deadline = Date.now() + this.graceMs;
+    while (this.userPromises.size > 0 && Date.now() < deadline) {
+      await Promise.race([
+        Promise.allSettled([...this.userPromises]),
+        sleep(Math.max(1, deadline - Date.now()))
+      ]);
+      if (this.userPromises.size > 0 && Date.now() >= deadline) break;
     }
+    if (this.userPromises.size > 0) this.metrics.aborted = true;
+  }
 
-    // Export Data
-    async export(format = 'json', filename = 'results') {
-        const data = this.metrics.results;
-        if (format === 'json') {
-            return JSON.stringify(data, null, 2);
-        } else if (format === 'csv') {
-            const keys = Object.keys(data[0] || {});
-            const csv = [
-                keys.join(','),
-                ...data.map(row => keys.map(key => JSON.stringify(row[key])).join(','))
-            ].join('\n');
-            return csv;
-        }
+  getAdapter() {
+    if (this.adapter) return this.adapter;
+    if (this.adapterFactory) {
+      this.adapter = this.adapterFactory(this.scenario);
+      return this.adapter;
     }
+    throw new Error('SimulationEngine needs an adapter or an adapterFactory');
+  }
+
+  startStats() {
+    this.statsTimer = setInterval(() => {
+      this.emitter.emit('engine:stats', {
+        activeUsers: this.activeUsers,
+        pendingFlows: this.pendingFlows,
+        totalRequests: this.metrics.totalRequests,
+        errors: this.metrics.errorCount
+      });
+    }, this.statsIntervalMs);
+    if (this.statsTimer.unref) this.statsTimer.unref();
+  }
+
+  stopStats() {
+    if (this.statsTimer) clearInterval(this.statsTimer);
+    this.statsTimer = null;
+  }
+
+  stop() {
+    this.stopping = true;
+    if (this.rateLimiter) this.rateLimiter.stop();
+    for (const user of this.liveUsers) user.stop();
+  }
 }
 
-if (typeof module !== 'undefined' && module.exports) {
-    module.exports = SimulationEngine;
-} else {
-    window.OverloadSimulationEngine = SimulationEngine;
-}
+module.exports = SimulationEngine;

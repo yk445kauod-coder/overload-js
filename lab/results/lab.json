@@ -1,0 +1,36 @@
+[
+  {
+    "name": "json-server",
+    "about": "json-server with a three-row database",
+    "repo": "https://github.com/typicode/json-server.git",
+    "requests": 118928,
+    "rps": 10797.89,
+    "p95": 85.67,
+    "p99": 3023.54,
+    "errorRate": 0.55,
+    "slo": true,
+    "survival": "degraded",
+    "sustained": 14715,
+    "findings": 9,
+    "critical": 0,
+    "high": 0,
+    "scanScore": 55
+  },
+  {
+    "name": "koa-hello",
+    "about": "Koa examples/hello-world, unmodified",
+    "repo": "https://github.com/koajs/examples.git",
+    "requests": 160882,
+    "rps": 15968.44,
+    "p95": 121.57,
+    "p99": 205.14,
+    "errorRate": 0,
+    "slo": true,
+    "survival": "stable",
+    "sustained": 18281,
+    "findings": 8,
+    "critical": 0,
+    "high": 0,
+    "scanScore": 58
+  }
+]

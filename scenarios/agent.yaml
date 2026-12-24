@@ -1,0 +1,17 @@
+name: agent-explores-the-app
+adapter: agent
+config:
+  baseUrl: https://shop.example.com
+  provider: openai
+  model: gpt-4o-mini
+  goal: find a product, add it to the cart and reach the checkout page
+  maxStepsPerUser: 8
+  maxRequests: 300
+  maxTokens: 200000
+users: 5
+duration: 5m
+thresholds:
+  errorRate: 10
+steps:
+  - name: agent:act
+    action: agent

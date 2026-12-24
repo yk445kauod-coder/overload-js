@@ -8,5 +8,5 @@
   </g>
   <text x="158" y="86" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="46" font-weight="700" fill="#f8fafc">Overload</text>
   <text x="372" y="86" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="34" font-weight="600" fill="#f97316">.js</text>
-  <text x="158" y="116" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="17" fill="#94a3b8">deterministic load testing and simulation</text>
+  <text x="158" y="116" font-family="ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, sans-serif" font-size="17" fill="#94a3b8">load, browser, agent and security testing</text>
 </svg>
