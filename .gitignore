@@ -18,3 +18,4 @@ screenshots/
 .vscode/
 .idea/
 .DS_Store
+.npmrc

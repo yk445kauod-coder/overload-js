@@ -51,8 +51,24 @@ before you trust any other number.
 
 ## Install
 
+The package is published to GitHub Packages as `@yk445kauod-coder/overload`.
+Point the scope at GitHub's registry once, with a token that can read packages:
+
+```ini
+# .npmrc
+@yk445kauod-coder:registry=https://npm.pkg.github.com
+//npm.pkg.github.com/:_authToken=${GITHUB_TOKEN}
+```
+
 ```bash
-npm install overload
+npm install @yk445kauod-coder/overload
+npx overload --help
+```
+
+From a clone, the same binary is available as `node src/cli/index.js`, and
+`npm link` puts `overload` on your PATH.
+
+```bash
 # optional, only for browser runs
 npx playwright install chromium
 # optional, only for puppeteer runs
@@ -235,9 +251,9 @@ produced them is in [docs/LAB.md](docs/LAB.md) (`lab/lab.py`).
 ## Library use
 
 ```js
-const ScenarioCompiler = require('overload/src/core/ScenarioCompiler');
-const SimulationEngine = require('overload/src/core/SimulationEngine');
-const HttpAdapter = require('overload/src/adapters/http');
+const ScenarioCompiler = require('@yk445kauod-coder/overload/src/core/ScenarioCompiler');
+const SimulationEngine = require('@yk445kauod-coder/overload/src/core/SimulationEngine');
+const HttpAdapter = require('@yk445kauod-coder/overload/src/adapters/http');
 
 const scenario = new ScenarioCompiler().compile({
   name: 'api',
