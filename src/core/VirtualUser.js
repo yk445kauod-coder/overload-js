@@ -2,8 +2,9 @@
  * Overload.js - Virtual User Engine
  */
 class VirtualUser {
-    constructor(id, scenario, adapter, metrics, eventEmitter) {
+    constructor(id, scenario, adapter, metrics, eventEmitter, retryPolicy) {
         this.id = id;
+        this.retryPolicy = retryPolicy || { attempts: 1, delay: 0 };
         this.scenario = scenario;
         this.adapter = adapter;
         this.metrics = metrics;
@@ -30,39 +31,56 @@ class VirtualUser {
     }
 
     async executeStep(step) {
-        const startTime = Date.now();
-        this.eventEmitter.emit('step:start', { id: this.id, step: step.name });
+        const attempts = Math.max(1, (this.retryPolicy && this.retryPolicy.attempts) || 1);
+        const delay = (this.retryPolicy && this.retryPolicy.delay) || 0;
 
-        try {
-            const result = await this.adapter.execute(step, this.context);
-            const latency = Date.now() - startTime;
-            
-            this.metrics.record({
-                userId: this.id,
-                stepName: step.name,
-                success: true,
-                latency: latency,
-                result: result
-            });
+        for (let attempt = 1; attempt <= attempts; attempt++) {
+            const startTime = Date.now();
+            this.eventEmitter.emit('step:start', { id: this.id, step: step.name, attempt });
 
-            this.eventEmitter.emit('step:success', { id: this.id, step: step.name, latency });
-            
-            if (step.thinkTime) {
-                await new Promise(resolve => setTimeout(resolve, step.thinkTime));
-            }
-        } catch (error) {
-            const latency = Date.now() - startTime;
-            this.metrics.record({
-                userId: this.id,
-                stepName: step.name,
-                success: false,
-                latency: latency,
-                error: error.message
-            });
-            this.eventEmitter.emit('step:error', { id: this.id, step: step.name, error: error.message });
-            
-            if (step.onFailure === 'stop') {
-                this.isRunning = false;
+            try {
+                const result = await this.adapter.execute(step, this.context);
+                const latency = Date.now() - startTime;
+
+                this.metrics.record({
+                    userId: this.id,
+                    stepName: step.name,
+                    success: true,
+                    latency: latency,
+                    attempts: attempt,
+                    result: result
+                });
+
+                this.eventEmitter.emit('step:success', { id: this.id, step: step.name, latency, attempt });
+
+                if (step.thinkTime) {
+                    await new Promise(resolve => setTimeout(resolve, step.thinkTime));
+                }
+                return;
+            } catch (error) {
+                const latency = Date.now() - startTime;
+                const lastAttempt = attempt === attempts;
+
+                if (!lastAttempt) {
+                    this.eventEmitter.emit('step:retry', { id: this.id, step: step.name, attempt, error: error.message });
+                    if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+                    continue;
+                }
+
+                this.metrics.record({
+                    userId: this.id,
+                    stepName: step.name,
+                    success: false,
+                    latency: latency,
+                    attempts: attempt,
+                    error: error.message
+                });
+                this.eventEmitter.emit('step:error', { id: this.id, step: step.name, error: error.message });
+
+                if (step.onFailure === 'stop') {
+                    this.isRunning = false;
+                }
+                return;
             }
         }
     }
