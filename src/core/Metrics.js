@@ -51,6 +51,7 @@ class MetricsAggregator {
             avgLatencyMs: avgLatency.toFixed(2),
             p95LatencyMs: p95.toFixed(2),
             p99LatencyMs: p99.toFixed(2),
+            successRate: ((this.successCount / this.totalRequests) * 100 || 0).toFixed(2) + '%',
             errorRate: ((this.errorCount / this.totalRequests) * 100 || 0).toFixed(2) + '%'
         };
     }

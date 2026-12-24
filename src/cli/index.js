@@ -12,14 +12,16 @@ const PlaywrightAdapter = require('../adapters/PlaywrightAdapter');
 
 async function run() {
     const args = process.argv.slice(2);
-    const scenarioPath = args[0];
+    const useDashboard = args.includes('--dashboard');
+    const positional = args.filter(arg => !arg.startsWith('--'));
+    const scenarioPath = positional[0];
     const options = {
-        concurrency: parseInt(args[1]) || 10,
-        adapter: args[2] || 'fetch'
+        concurrency: parseInt(positional[1]) || 10,
+        adapter: positional[2] || 'fetch'
     };
 
     if (!scenarioPath) {
-        console.log('Usage: overload <scenario.yaml|js> [concurrency] [adapter]');
+        console.log('Usage: overload <scenario.yaml|js> [concurrency] [adapter] [--dashboard]');
         process.exit(1);
     }
 
@@ -64,12 +66,29 @@ async function run() {
         console.table(summary);
     });
 
+    let dashboard = null;
+    if (useDashboard) {
+        const DashboardServer = require('../dashboard/server');
+        dashboard = new DashboardServer(parseInt(process.env.OVERLOAD_DASHBOARD_PORT || '3000', 10));
+        await dashboard.start();
+        const ticker = setInterval(() => engine.metrics.totalRequests && dashboard.broadcast(engine.metrics.getSummary()), 500);
+        if (ticker.unref) ticker.unref();
+        dashboard.onRunEnd = () => clearInterval(ticker);
+    }
+
     const results = await engine.start(scenario, adapter);
+    if (dashboard) {
+        if (dashboard.onRunEnd) dashboard.onRunEnd();
+        dashboard.broadcast(results);
+        dashboard.stop();
+    }
     
     // Export results
     const jsonResults = await engine.export('json');
     fs.writeFileSync('overload-results.json', jsonResults);
-    console.log('💾 Results saved to overload-results.json');
+    const csvResults = await engine.export('csv');
+    fs.writeFileSync('overload-results.csv', csvResults);
+    console.log('💾 Results saved to overload-results.json and overload-results.csv');
 }
 
 run().catch(err => {

@@ -28,29 +28,25 @@ Overload.js is a powerful yet lightweight JavaScript library designed for web lo
 - **Core Engines**:
   - **VirtualUser Engine**: Simulates individual user behavior.
   - **Scenario Compiler**: Processes scenarios defined in JavaScript or YAML.
-  - **Weighted Step Engine**: Allows for probabilistic execution of scenario steps.
+  - **Weighted steps**: `ScenarioCompiler.weightedSelect()` picks a step by weight for callers that want probabilistic routing. The default runner executes the steps in the order they are declared.
   - **Metrics Aggregator**: Collects and summarizes performance data.
   - **EventEmitter-based System**: For flexible event handling and reporting.
 - **Service Adapters (Pluggable Interface)**:
   - `fetch`/`http`: For standard HTTP/HTTPS requests.
   - `WebSocket`: For real-time communication testing.
   - `Playwright` (Node.js only): For full browser automation and simulation.
-  - `Puppeteer` (Node.js only): Another option for headless browser control.
 - **Simulation Capabilities**:
   - Multiple concurrent users.
   - Browser navigation, click, type, scroll actions.
-  - Network throttling (via browser adapters).
-  - CPU/RAM monitoring (Node.js only).
+  - Process memory and CPU sampling, emitted as `monitor:resources` events once a second while a run is active (Node.js only).
 - **Scenario Definition**: Flexible scenario creation using JavaScript or YAML.
-- **Modes**: Browser Simulation, HTTP Stress, Hybrid.
+- **The adapter defines the mode**: `fetch` for HTTP stress, `ws` for real-time checks, `playwright` for full browser simulation. Mix them by running different scenarios.
 - **Advanced Features**:
-  - **Adaptive Concurrency**: Adjusts user load dynamically.
-  - **Retry Policies**: Configurable policies for failed requests.
-  - **Memory Leak Detection**: Basic monitoring for memory issues.
-  - **Data Export**: Export results to CSV/JSON.
+  - **Ramp-up**: users start staggered across `rampUpTime` instead of all at once.
+  - **Retry budget**: `retryPolicy: { attempts, delay }` re-runs a failed step before it counts as an error.
+  - **Data Export**: the CLI writes `overload-results.json` and `overload-results.csv`; `engine.export('csv' | 'json')` returns the same data in memory.
   - **WebSocket Live Dashboard**: Real-time visualization of test metrics.
-  - **Timeline Visualization**: Historical performance data.
-  - **Heatmap Generation**: Visual representation of latency distribution.
+  - **Latency chart**: the dashboard plots latency over the life of the run.
 - **CLI Interface**: Command-line tool for running tests.
 
 ## Installation
@@ -88,6 +84,9 @@ chmod +x src/cli/index.js
 
 # Run a YAML scenario with 50 concurrent users using the fetch adapter
 ./src/cli/index.js examples/http-stress.yaml 50 fetch
+
+# Same run with the live dashboard on http://localhost:3000
+./src/cli/index.js examples/http-stress.yaml 50 fetch --dashboard
 
 # Or if installed globally (after npm link or npm install -g)
 overload examples/http-stress.yaml 50 fetch
@@ -212,6 +211,19 @@ The web dashboard provides a real-time view of your load test results. To start 
 node src/dashboard/server.js
 ```
 Then, open your browser to `http://localhost:3000`.
+
+## What this does not do
+
+Honest list, so nobody plans around a feature that is not there:
+
+- No Puppeteer adapter. Only `fetch`, WebSocket and Playwright are implemented.
+- No network throttling and no CPU profile capture. The monitor samples the load-generator
+  process (heap, RSS, CPU share), not the machine under test.
+- No heatmap view. The dashboard draws a latency chart and a success/error bar.
+- Weights are available through `ScenarioCompiler.weightedSelect()`, but the default runner
+  executes steps in declared order. If you want probabilistic routing, drive `VirtualUser`
+  yourself.
+- The dashboard is a local page served by the CLI during a run; it is not a hosted service.
 
 ## Contributing
 Contributions are welcome! Please feel free to submit issues or pull requests.

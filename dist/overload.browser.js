@@ -95,6 +95,7 @@ class MetricsAggregator {
             avgLatencyMs: avgLatency.toFixed(2),
             p95LatencyMs: p95.toFixed(2),
             p99LatencyMs: p99.toFixed(2),
+            successRate: ((this.successCount / this.totalRequests) * 100 || 0).toFixed(2) + '%',
             errorRate: ((this.errorCount / this.totalRequests) * 100 || 0).toFixed(2) + '%'
         };
     }
@@ -111,8 +112,9 @@ if (typeof module !== 'undefined' && module.exports) {
  * Overload.js - Virtual User Engine
  */
 class VirtualUser {
-    constructor(id, scenario, adapter, metrics, eventEmitter) {
+    constructor(id, scenario, adapter, metrics, eventEmitter, retryPolicy) {
         this.id = id;
+        this.retryPolicy = retryPolicy || { attempts: 1, delay: 0 };
         this.scenario = scenario;
         this.adapter = adapter;
         this.metrics = metrics;
@@ -139,39 +141,56 @@ class VirtualUser {
     }
 
     async executeStep(step) {
-        const startTime = Date.now();
-        this.eventEmitter.emit('step:start', { id: this.id, step: step.name });
+        const attempts = Math.max(1, (this.retryPolicy && this.retryPolicy.attempts) || 1);
+        const delay = (this.retryPolicy && this.retryPolicy.delay) || 0;
 
-        try {
-            const result = await this.adapter.execute(step, this.context);
-            const latency = Date.now() - startTime;
-            
-            this.metrics.record({
-                userId: this.id,
-                stepName: step.name,
-                success: true,
-                latency: latency,
-                result: result
-            });
+        for (let attempt = 1; attempt <= attempts; attempt++) {
+            const startTime = Date.now();
+            this.eventEmitter.emit('step:start', { id: this.id, step: step.name, attempt });
 
-            this.eventEmitter.emit('step:success', { id: this.id, step: step.name, latency });
-            
-            if (step.thinkTime) {
-                await new Promise(resolve => setTimeout(resolve, step.thinkTime));
-            }
-        } catch (error) {
-            const latency = Date.now() - startTime;
-            this.metrics.record({
-                userId: this.id,
-                stepName: step.name,
-                success: false,
-                latency: latency,
-                error: error.message
-            });
-            this.eventEmitter.emit('step:error', { id: this.id, step: step.name, error: error.message });
-            
-            if (step.onFailure === 'stop') {
-                this.isRunning = false;
+            try {
+                const result = await this.adapter.execute(step, this.context);
+                const latency = Date.now() - startTime;
+
+                this.metrics.record({
+                    userId: this.id,
+                    stepName: step.name,
+                    success: true,
+                    latency: latency,
+                    attempts: attempt,
+                    result: result
+                });
+
+                this.eventEmitter.emit('step:success', { id: this.id, step: step.name, latency, attempt });
+
+                if (step.thinkTime) {
+                    await new Promise(resolve => setTimeout(resolve, step.thinkTime));
+                }
+                return;
+            } catch (error) {
+                const latency = Date.now() - startTime;
+                const lastAttempt = attempt === attempts;
+
+                if (!lastAttempt) {
+                    this.eventEmitter.emit('step:retry', { id: this.id, step: step.name, attempt, error: error.message });
+                    if (delay) await new Promise(resolve => setTimeout(resolve, delay));
+                    continue;
+                }
+
+                this.metrics.record({
+                    userId: this.id,
+                    stepName: step.name,
+                    success: false,
+                    latency: latency,
+                    attempts: attempt,
+                    error: error.message
+                });
+                this.eventEmitter.emit('step:error', { id: this.id, step: step.name, error: error.message });
+
+                if (step.onFailure === 'stop') {
+                    this.isRunning = false;
+                }
+                return;
             }
         }
     }
@@ -208,6 +227,9 @@ class SimulationEngine {
 
     async start(scenario, adapter) {
         this.isStopping = false;
+        this.startTime = Date.now();
+        this.monitorTimer = setInterval(() => this.monitorResources(), 1000);
+        if (this.monitorTimer.unref) this.monitorTimer.unref();
         this.eventEmitter.emit('simulation:start', { scenario: scenario.name });
         
         const concurrency = this.config.maxConcurrency;
@@ -217,7 +239,7 @@ class SimulationEngine {
             if (this.isStopping) break;
             
             const user = new (typeof OverloadVirtualUser !== 'undefined' ? OverloadVirtualUser : require('./VirtualUser'))(
-                i + 1, scenario, adapter, this.metrics, this.eventEmitter
+                i + 1, scenario, adapter, this.metrics, this.eventEmitter, this.config.retryPolicy
             );
             this.users.push(user);
             
@@ -231,25 +253,39 @@ class SimulationEngine {
         }
 
         await Promise.all(promises);
+        this.stopMonitor();
         this.eventEmitter.emit('simulation:end', this.metrics.getSummary());
         return this.metrics.getSummary();
     }
 
     stop() {
         this.isStopping = true;
+        this.stopMonitor();
         this.users.forEach(user => user.stop());
     }
 
-    // Memory Leak Detection (Basic)
-    monitorMemory() {
-        if (typeof process !== 'undefined' && process.memoryUsage) {
-            const usage = process.memoryUsage();
-            this.eventEmitter.emit('monitor:memory', {
-                heapUsed: (usage.heapUsed / 1024 / 1024).toFixed(2) + ' MB',
-                heapTotal: (usage.heapTotal / 1024 / 1024).toFixed(2) + ' MB',
-                rss: (usage.rss / 1024 / 1024).toFixed(2) + ' MB'
-            });
+    stopMonitor() {
+        if (this.monitorTimer) {
+            clearInterval(this.monitorTimer);
+            this.monitorTimer = null;
         }
+    }
+
+    // Process resources, Node.js only: memory in MB and CPU as a share of the run so far
+    monitorResources() {
+        if (typeof process === 'undefined' || !process.memoryUsage) return null;
+        const usage = process.memoryUsage();
+        const cpu = process.cpuUsage();
+        const elapsedMs = Math.max(Date.now() - (this.startTime || Date.now()), 1);
+        const sample = {
+            timestamp: Date.now(),
+            heapUsedMb: +(usage.heapUsed / 1048576).toFixed(2),
+            heapTotalMb: +(usage.heapTotal / 1048576).toFixed(2),
+            rssMb: +(usage.rss / 1048576).toFixed(2),
+            cpuPercent: +(((cpu.user + cpu.system) / 1000 / elapsedMs) * 100).toFixed(1)
+        };
+        this.eventEmitter.emit('monitor:resources', sample);
+        return sample;
     }
 
     // Export Data

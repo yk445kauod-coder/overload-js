@@ -18,6 +18,9 @@ class SimulationEngine {
 
     async start(scenario, adapter) {
         this.isStopping = false;
+        this.startTime = Date.now();
+        this.monitorTimer = setInterval(() => this.monitorResources(), 1000);
+        if (this.monitorTimer.unref) this.monitorTimer.unref();
         this.eventEmitter.emit('simulation:start', { scenario: scenario.name });
         
         const concurrency = this.config.maxConcurrency;
@@ -27,7 +30,7 @@ class SimulationEngine {
             if (this.isStopping) break;
             
             const user = new (typeof OverloadVirtualUser !== 'undefined' ? OverloadVirtualUser : require('./VirtualUser'))(
-                i + 1, scenario, adapter, this.metrics, this.eventEmitter
+                i + 1, scenario, adapter, this.metrics, this.eventEmitter, this.config.retryPolicy
             );
             this.users.push(user);
             
@@ -41,25 +44,39 @@ class SimulationEngine {
         }
 
         await Promise.all(promises);
+        this.stopMonitor();
         this.eventEmitter.emit('simulation:end', this.metrics.getSummary());
         return this.metrics.getSummary();
     }
 
     stop() {
         this.isStopping = true;
+        this.stopMonitor();
         this.users.forEach(user => user.stop());
     }
 
-    // Memory Leak Detection (Basic)
-    monitorMemory() {
-        if (typeof process !== 'undefined' && process.memoryUsage) {
-            const usage = process.memoryUsage();
-            this.eventEmitter.emit('monitor:memory', {
-                heapUsed: (usage.heapUsed / 1024 / 1024).toFixed(2) + ' MB',
-                heapTotal: (usage.heapTotal / 1024 / 1024).toFixed(2) + ' MB',
-                rss: (usage.rss / 1024 / 1024).toFixed(2) + ' MB'
-            });
+    stopMonitor() {
+        if (this.monitorTimer) {
+            clearInterval(this.monitorTimer);
+            this.monitorTimer = null;
         }
+    }
+
+    // Process resources, Node.js only: memory in MB and CPU as a share of the run so far
+    monitorResources() {
+        if (typeof process === 'undefined' || !process.memoryUsage) return null;
+        const usage = process.memoryUsage();
+        const cpu = process.cpuUsage();
+        const elapsedMs = Math.max(Date.now() - (this.startTime || Date.now()), 1);
+        const sample = {
+            timestamp: Date.now(),
+            heapUsedMb: +(usage.heapUsed / 1048576).toFixed(2),
+            heapTotalMb: +(usage.heapTotal / 1048576).toFixed(2),
+            rssMb: +(usage.rss / 1048576).toFixed(2),
+            cpuPercent: +(((cpu.user + cpu.system) / 1000 / elapsedMs) * 100).toFixed(1)
+        };
+        this.eventEmitter.emit('monitor:resources', sample);
+        return sample;
     }
 
     // Export Data
