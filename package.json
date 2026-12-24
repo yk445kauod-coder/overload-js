@@ -1,6 +1,6 @@
 {
   "name": "@yk445kauod-coder/overload",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "main": "src/core/SimulationEngine.js",
   "bin": {
     "overload": "./src/cli/index.js"
