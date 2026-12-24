@@ -1,8 +1,20 @@
 node_modules/
-node_modules/
-build/
-out/
-*.log
 
-dist/*
-!dist/overload.browser.js
+# reports and captures
+*.log
+overload-results.*
+report*.html
+report*.json
+report*.xml
+report*.csv
+bench*.json
+screenshots/
+
+# local secrets
+.env
+.env.local
+
+# editors
+.vscode/
+.idea/
+.DS_Store

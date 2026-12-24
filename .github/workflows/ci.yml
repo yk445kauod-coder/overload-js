@@ -12,17 +12,46 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        node: [20, 22]
+        node: [20, 22, 24]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
       - name: Install
-        run: npm install --no-audit --no-fund --ignore-scripts
+        run: npm install --no-audit --no-fund
         env:
           PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
           PUPPETEER_SKIP_DOWNLOAD: '1'
-      - run: npm test
-      - name: The committed bundle matches the sources
-        run: git diff --exit-code dist/overload.browser.js
+      - name: Unit and integration tests
+        run: npm test
+      - name: CLI smoke
+        run: |
+          node src/cli/index.js --help > /dev/null
+          node src/cli/index.js doctor
+      - name: The scanner refuses to run without authorization
+        run: |
+          if node src/cli/index.js scan https://example.com; then
+            echo "scan ran without --authorized"; exit 1
+          fi
+      - name: No committed secrets
+        run: |
+          if git ls-files | grep -E '(^|/)\.env$|\.pem$|\.p12$|\.key$'; then
+            echo "secret-like file committed"; exit 1
+          fi
+
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+          PUPPETEER_SKIP_DOWNLOAD: '1'
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Real browser run
+        run: npm run test:browser

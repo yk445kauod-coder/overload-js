@@ -11,8 +11,25 @@ short, specific report is worth more than a large unreviewed patch.
 
 ## Running it
 
-Setup and run instructions live in the README of this repository. If they are
-wrong or missing, that is a bug: open an issue and say which step failed.
+```bash
+npm install
+npm test                      # 64 tests, no browser needed
+npm run test:browser          # needs Chromium: npx playwright install chromium
+npm run bench                 # local generator throughput
+```
+
+Setup and run instructions live in the README. If they are wrong or missing,
+that is a bug: open an issue and say which step failed.
+
+## Adding things
+
+- **A provider:** one file in `src/agent/providers/` exposing `complete()`, plus
+  a line in the factory and a test with the mock transport.
+- **A scan rule:** a function in `src/pentest/passive.js` or `active.js` that
+  returns `finding({...})`. Rules must be read-only, budget-aware and carry a
+  remediation and a reference.
+- **A report format:** a writer in `src/report/`, wired through
+  `writeReports()`.
 
 ## Pull requests
 
