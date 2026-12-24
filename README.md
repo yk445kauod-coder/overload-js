@@ -1,6 +1,6 @@
 <div align="center">
 
-<img src="docs/logo-mark.svg" alt="overload" width="120" height="120">
+<img src="brand/banner.svg" alt="overload - load, browser, agent and security testing" width="100%">
 
 # overload
 
