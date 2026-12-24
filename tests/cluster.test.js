@@ -30,6 +30,24 @@ test('two workers split the users and merge their metrics', async () => {
   }
 });
 
+test('a staged scenario survives the worker boundary', async () => {
+  const server = await startServer();
+  try {
+    const scenario = new Compiler().compile({
+      name: 'staged-swarm',
+      config: { baseUrl: server.url, timeoutMs: 2000 },
+      stages: [{ duration: '400ms', target: 4 }, { duration: '300ms', target: 0 }],
+      steps: [{ name: 'json', url: '/json' }]
+    });
+    const coordinator = new Coordinator({ scenario, workers: 2, users: 0, durationMs: scenario.durationMs });
+    const summary = await coordinator.run();
+    assert.equal(summary.crashes.length, 0, JSON.stringify(summary.crashes));
+    assert.ok(summary.totalRequests > 0, 'expected requests from the ramp');
+  } finally {
+    await server.close();
+  }
+});
+
 test('a worker crash is reported instead of hanging the run', async () => {
   const server = await startServer();
   try {

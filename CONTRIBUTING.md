@@ -13,7 +13,7 @@ short, specific report is worth more than a large unreviewed patch.
 
 ```bash
 npm install
-npm test                      # 64 tests, no browser needed
+npm test                      # 67 tests, no browser needed
 npm run test:browser          # needs Chromium: npx playwright install chromium
 npm run bench                 # local generator throughput
 ```

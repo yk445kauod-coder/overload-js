@@ -279,30 +279,50 @@ function evaluateSlo(summary, slo = {}) {
 function analyseSurvival(timeline, slo = {}) {
   const p95Limit = (slo && slo.p95) || 1000;
   const errorLimit = (slo && slo.errorRate !== undefined) ? slo.errorRate : 1;
-  if (!timeline || timeline.length < 2) {
+  if (!timeline || timeline.length < 3) {
     return { sustainableRps: 0, breakingPointRps: null, verdict: 'insufficient-data', stableSeconds: 0 };
   }
+  // The first second is warm-up: connection setup and JIT make it noisy, and a
+  // break there says nothing about capacity.
+  const seconds = timeline.slice(1);
+  const healthy = seconds.map(entry => {
+    const errorRate = (entry.errors / Math.max(1, entry.requests)) * 100;
+    return errorRate <= errorLimit && entry.p95 <= p95Limit;
+  });
   let best = 0;
   let stableSeconds = 0;
+  for (let i = 0; i < seconds.length; i += 1) {
+    if (!healthy[i]) continue;
+    stableSeconds += 1;
+    best = Math.max(best, seconds[i].requests);
+  }
+  // One bad second can be a garbage collection; two in a row is a capacity
+  // limit. Recovery after the break is what separates degraded from collapsed.
   let breaking = null;
-  for (let i = 0; i < timeline.length; i += 1) {
-    const entry = timeline[i];
-    const errorRate = (entry.errors / Math.max(1, entry.requests)) * 100;
-    const healthy = errorRate <= errorLimit && entry.p95 <= p95Limit;
-    if (healthy) {
-      stableSeconds += 1;
-      if (entry.requests > best) best = entry.requests;
-    } else if (!breaking) {
-      breaking = entry;
+  for (let i = 0; i < healthy.length - 1; i += 1) {
+    if (!healthy[i] && !healthy[i + 1]) {
+      breaking = seconds[i];
+      break;
     }
   }
-  const verdict = breaking ? (best > 0 ? 'degraded' : 'collapsed') : 'stable';
+  if (!breaking) {
+    return {
+      sustainableRps: best,
+      breakingPointRps: null,
+      breakingPointSecond: null,
+      stableSeconds,
+      verdict: best > 0 ? 'stable' : 'collapsed',
+      p95Limit,
+      errorLimit
+    };
+  }
+  const recovered = healthy.slice(healthy.indexOf(false)).some(Boolean);
   return {
     sustainableRps: best,
-    breakingPointRps: breaking ? breaking.requests : null,
-    breakingPointSecond: breaking ? breaking.second : null,
+    breakingPointRps: breaking.requests,
+    breakingPointSecond: breaking.second,
     stableSeconds,
-    verdict,
+    verdict: recovered ? 'degraded' : 'collapsed',
     p95Limit,
     errorLimit
   };

@@ -34,11 +34,13 @@ test('SLO gate reports every check and the first failure', () => {
 test('survival analysis finds the sustainable rate and the break', () => {
   const metrics = new Metrics();
   metrics.timeline = [
-    { second: 0, requests: 100, errors: 0, p95: 50, mean: 20 },
-    { second: 1, requests: 200, errors: 1, p95: 60, mean: 25 },
-    { second: 2, requests: 400, errors: 2, p95: 80, mean: 30 },
-    { second: 3, requests: 900, errors: 120, p95: 2500, mean: 900 },
-    { second: 4, requests: 800, errors: 300, p95: 3000, mean: 1200 }
+    { second: 0, requests: 20, errors: 0, p95: 400, mean: 20 },
+    { second: 1, requests: 100, errors: 0, p95: 50, mean: 20 },
+    { second: 2, requests: 200, errors: 1, p95: 60, mean: 25 },
+    { second: 3, requests: 400, errors: 2, p95: 80, mean: 30 },
+    { second: 4, requests: 900, errors: 120, p95: 2500, mean: 900 },
+    { second: 5, requests: 800, errors: 300, p95: 3000, mean: 1200 },
+    { second: 6, requests: 300, errors: 0, p95: 90, mean: 40 }
   ];
   const summary = metrics.summary({ slo: { p95: 500, errorRate: 5 } });
   assert.equal(summary.survival.sustainableRps, 400);
@@ -49,10 +51,38 @@ test('survival analysis finds the sustainable rate and the break', () => {
 test('a run with no dips is reported stable', () => {
   const metrics = new Metrics();
   metrics.timeline = [
-    { second: 0, requests: 50, errors: 0, p95: 20, mean: 10 },
-    { second: 1, requests: 60, errors: 0, p95: 25, mean: 12 }
+    { second: 0, requests: 20, errors: 0, p95: 20, mean: 10 },
+    { second: 1, requests: 50, errors: 0, p95: 20, mean: 10 },
+    { second: 2, requests: 60, errors: 0, p95: 25, mean: 12 }
   ];
   assert.equal(metrics.summary({ slo: { p95: 500 } }).survival.verdict, 'stable');
+});
+
+test('warm-up noise and a single bad second do not count as a break', () => {
+  const metrics = new Metrics();
+  metrics.timeline = [
+    { second: 0, requests: 10, errors: 0, p95: 900, mean: 400 },
+    { second: 1, requests: 500, errors: 0, p95: 40, mean: 20 },
+    { second: 2, requests: 900, errors: 3, p95: 1400, mean: 60 },
+    { second: 3, requests: 950, errors: 0, p95: 45, mean: 20 }
+  ];
+  const survival = metrics.summary({ slo: { p95: 500, errorRate: 5 } }).survival;
+  assert.equal(survival.verdict, 'stable');
+  assert.equal(survival.breakingPointRps, null);
+  assert.equal(survival.sustainableRps, 950);
+});
+
+test('a run that never recovers is collapsed', () => {
+  const metrics = new Metrics();
+  metrics.timeline = [
+    { second: 0, requests: 50, errors: 0, p95: 30, mean: 10 },
+    { second: 1, requests: 100, errors: 0, p95: 40, mean: 12 },
+    { second: 2, requests: 800, errors: 400, p95: 5000, mean: 900 },
+    { second: 3, requests: 100, errors: 80, p95: 6000, mean: 900 }
+  ];
+  const survival = metrics.summary({ slo: { p95: 500, errorRate: 5 } }).survival;
+  assert.equal(survival.verdict, 'collapsed');
+  assert.equal(survival.breakingPointRps, 800);
 });
 
 test('snapshots merge across workers without losing percentiles', () => {

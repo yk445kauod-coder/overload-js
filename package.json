@@ -29,6 +29,7 @@
   "description": "Load, browser, agent and security testing for web applications: thousands of concurrent clients, worker-thread swarms, Playwright/Puppeteer browser agents, model-driven traffic and an authorized baseline security scan.",
   "dependencies": {
     "js-yaml": "^4.1.1",
+    "puppeteer": "^26.3.0",
     "ws": "^8.19.0"
   },
   "engines": {

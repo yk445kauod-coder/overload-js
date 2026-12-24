@@ -43,7 +43,7 @@ not estimated.
 | 500 users, 4 worker threads, trivial JSON endpoint | **17,771 req/s**, p95 46 ms, p99 60 ms, 0 errors |
 | Same run, per-worker share | ~4,400 req/s per thread |
 | Real Chromium page load (headless, local fixture) | 823 ms end to end, navigation timing captured |
-| Test suite | 64 tests, 62 run by default, 2 opt-in browser tests |
+| Test suite | 67 tests, 65 run by default, 2 opt-in browser tests |
 
 Numbers come from `npm run bench` on a container with a shared CPU; your machine
 will differ. The tool measures the app under test, not itself - run `bench` once
@@ -227,7 +227,9 @@ users and in-flight flows update while the run happens.
 
 Steps, stages, thresholds, capture/templating, browser and agent actions are in
 [docs/SCENARIOS.md](docs/SCENARIOS.md). Design notes are in
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and two measured runs
+against real open-source projects are in
+[docs/CASE-STUDIES.md](docs/CASE-STUDIES.md).
 
 ## Library use
 

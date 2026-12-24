@@ -4,6 +4,13 @@ const { parentPort, workerData } = require('worker_threads');
 const SimulationEngine = require('../core/SimulationEngine');
 const MetricsAggregator = require('../core/Metrics');
 const { createAdapter } = require('../adapters');
+const { StagePlan } = require('../core/Scheduler');
+
+// Worker data is structured-cloned, so class instances arrive as plain
+// objects. Rebuild the stage plan instead of calling methods that are gone.
+if (workerData.scenario && workerData.scenario.stages) {
+  workerData.scenario.plan = new StagePlan(workerData.scenario.stages);
+}
 
 const engine = new SimulationEngine({
   scenario: workerData.scenario,

@@ -232,6 +232,9 @@ function finish(summary, args) {
     name: summary.name
   });
   process.stdout.write(formatSummary(files.report));
+  if (summary.crashes && summary.crashes.length) {
+    for (const crash of summary.crashes) process.stderr.write(`  worker crash: ${crash}\n`);
+  }
   for (const file of files.files) process.stdout.write(`  wrote ${file}\n`);
   if (args['fail-fast'] && summary.slo && summary.slo.configured && !summary.slo.pass) return 1;
   if (summary.crashes && summary.crashes.length) return 1;
