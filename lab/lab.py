@@ -60,6 +60,49 @@ TARGETS = [
         'thresholds': {'p95': 250, 'errorRate': 2},
     },
     {
+        'name': 'http-server',
+        'repo': 'https://github.com/http-party/http-server.git',
+        'setup': ['npm install --no-audit --no-fund'],
+        'start': 'node bin/http-server public -p 9201 -a 127.0.0.1 -c-1 --silent',
+        'port': 9201,
+        'health': '/',
+        'about': 'http-server serving its own public/ directory',
+        'steps': [
+            {'name': 'root', 'url': '/', 'expect': {'statuses': [200]}},
+            {'name': 'index', 'url': '/index.html', 'expect': {'statuses': [200]}},
+        ],
+        'thresholds': {'p95': 250, 'errorRate': 2},
+    },
+    {
+        'name': 'flask-tutorial',
+        'repo': 'https://github.com/pallets/flask.git',
+        'setup': ['python3 -m pip install --quiet -e .'],
+        'start': 'python3 -m flask --app flaskr run --port 9202 --host 127.0.0.1',
+        'cwd': 'examples/tutorial',
+        'port': 9202,
+        'health': '/auth/login',
+        'about': 'Flask official tutorial app (flaskr), unmodified',
+        'steps': [
+            {'name': 'index', 'url': '/', 'expect': {'statuses': [200, 302]}},
+            {'name': 'login', 'url': '/auth/login', 'expect': {'statuses': [200], 'contains': 'Username'}},
+        ],
+        'thresholds': {'p95': 250, 'errorRate': 2},
+    },
+    {
+        'name': 'fastapi-first-steps',
+        'repo': 'https://github.com/tiangolo/fastapi.git',
+        'setup': ['python3 -m pip install --quiet fastapi uvicorn'],
+        'start': 'python3 -m uvicorn docs_src.first_steps.tutorial001:app --port 9203 --host 127.0.0.1',
+        'port': 9203,
+        'health': '/',
+        'about': 'FastAPI docs example (first_steps/tutorial001), unmodified',
+        'steps': [
+            {'name': 'root', 'url': '/', 'expect': {'statuses': [200], 'contains': 'Hello World'}},
+            {'name': 'openapi', 'url': '/openapi.json', 'expect': {'statuses': [200]}},
+        ],
+        'thresholds': {'p95': 250, 'errorRate': 2},
+    },
+    {
         'name': 'h5bp-static',
         'repo': 'https://github.com/h5bp/html5-boilerplate.git',
         'setup': [],
@@ -128,7 +171,8 @@ def run_target(t):
             handle.write(content)
 
     log = open(f'/tmp/lab/results-{t["name"]}.log', 'w')
-    proc = subprocess.Popen(t['start'], cwd=work, shell=True, stdout=log, stderr=log, start_new_session=True)
+    run_cwd = os.path.join(work, t['cwd']) if t.get('cwd') else work
+    proc = subprocess.Popen(t['start'], cwd=run_cwd, shell=True, stdout=log, stderr=log, start_new_session=True)
     try:
         if not wait_for(t['port'], t['health']):
             return {'name': t['name'], 'error': 'target did not start', 'log': open(f'/tmp/lab/results-{t["name"]}.log').read()[-400:]}
