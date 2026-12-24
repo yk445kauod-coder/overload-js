@@ -65,6 +65,11 @@ npm install @yk445kauod-coder/overload
 npx overload --help
 ```
 
+GitHub Packages asks for a token even for public packages: without the
+`_authToken` line above, `npm install` stops with `E401 authentication token not
+provided`. If you want a plain `npm install` with no setup, the package would
+have to be published to npmjs.com instead.
+
 From a clone, the same binary is available as `node src/cli/index.js`, and
 `npm link` puts `overload` on your PATH.
 
