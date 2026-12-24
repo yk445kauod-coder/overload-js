@@ -229,7 +229,8 @@ Steps, stages, thresholds, capture/templating, browser and agent actions are in
 [docs/SCENARIOS.md](docs/SCENARIOS.md). Design notes are in
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and two measured runs
 against real open-source projects are in
-[docs/CASE-STUDIES.md](docs/CASE-STUDIES.md).
+[docs/CASE-STUDIES.md](docs/CASE-STUDIES.md), and the repeatable harness that
+produced them is in [docs/LAB.md](docs/LAB.md) (`lab/lab.py`).
 
 ## Library use
 
