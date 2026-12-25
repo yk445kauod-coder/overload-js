@@ -255,23 +255,44 @@ produced them is in [docs/LAB.md](docs/LAB.md) (`lab/lab.py`).
 
 ## Library use
 
+Everything below is exported from the package root, with types:
+
 ```js
-const ScenarioCompiler = require('@yk445kauod-coder/overload/src/core/ScenarioCompiler');
-const SimulationEngine = require('@yk445kauod-coder/overload/src/core/SimulationEngine');
-const HttpAdapter = require('@yk445kauod-coder/overload/src/adapters/http');
+const { ScenarioCompiler, SimulationEngine, createAdapter, scan } = require('@yk445kauod-coder/overload');
 
 const scenario = new ScenarioCompiler().compile({
   name: 'api',
   config: { baseUrl: 'https://api.example.com' },
   users: 50,
   duration: '30s',
-  steps: [{ name: 'health', url: '/health', expect: { statuses: [200] } }]
+  steps: [{ name: 'health', url: '/health', expect: { statuses: [200] } }],
 });
 
-const engine = new SimulationEngine({ scenario, adapterFactory: s => new HttpAdapter(s.config) });
+const engine = new SimulationEngine({ scenario, adapterFactory: (s) => createAdapter('http', s.config) });
 const summary = await engine.run();
-console.log(summary.rps, summary.latency.p95, summary.survival.verdict);
+console.log(summary.rps, summary.survival.verdict);
 ```
+
+| Import | Contains |
+|---|---|
+| `@yk445kauod-coder/overload` | the full public API below |
+| `.../engine` | `SimulationEngine` |
+| `.../scenario` | `ScenarioCompiler` |
+| `.../report` | `writeReports`, `finalise`, `formatSummary` |
+| `.../pentest` | `scan` |
+| `.../adapters` | `createAdapter` and the four adapters |
+| `.../src/*` | any file, unchanged, if you need something internal |
+
+Root exports: `SimulationEngine`, `ScenarioCompiler`, `MetricsAggregator`,
+`evaluateSlo`, `analyseSurvival`, `StagePlan`, `RateLimiter`, `Histogram`,
+`percentiles`, `parseDuration`, `writeReports`, `finalise`, `formatSummary`,
+`writeJsonReport`, `writeCsvReport`, `writeJunitReport`, `writeHtmlReport`,
+`renderHtml`, `scan`, `createAdapter`, `Coordinator`.
+
+Types ship in `types/index.d.ts` and are hand-written against the code, so they
+are as accurate as the last change to `src/`. `npm test` fails if the entry point
+drops an export, if an `exports` path points at a missing file, or if the types
+file stops declaring the main class.
 
 ## Project layout
 
