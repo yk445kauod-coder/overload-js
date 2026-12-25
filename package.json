@@ -1,7 +1,7 @@
 {
   "name": "@yk445kauod-coder/overload",
   "version": "2.0.1",
-  "main": "src/core/SimulationEngine.js",
+  "main": "src/index.js",
   "bin": {
     "overload": "./src/cli/index.js"
   },
@@ -37,6 +37,7 @@
   },
   "files": [
     "src",
+    "types",
     "README.md",
     "LICENSE",
     "CHANGELOG.md"
@@ -55,5 +56,20 @@
   "homepage": "https://github.com/yk445kauod-coder/overload-js#readme",
   "bugs": {
     "url": "https://github.com/yk445kauod-coder/overload-js/issues"
+  },
+  "types": "types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./types/index.d.ts",
+      "require": "./src/index.js",
+      "default": "./src/index.js"
+    },
+    "./engine": "./src/core/SimulationEngine.js",
+    "./scenario": "./src/core/ScenarioCompiler.js",
+    "./report": "./src/report/index.js",
+    "./pentest": "./src/pentest/scanner.js",
+    "./adapters": "./src/adapters/index.js",
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
   }
 }
